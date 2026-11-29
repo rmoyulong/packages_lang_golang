@@ -9,6 +9,13 @@ on:
 permissions:
   contents: write
 
+env:
+  GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
+  SRC_REPO: "JustinTangChina/amlogic-s9xxx-armbian"
+  SRC_TAG: "Armbian_bullseye_save_2024.06"
+  UPLOAD_TAG: "backup_2024.06_bullseye"
+  TZ: Asia/Shanghai
+  
 jobs:
   backup:
     runs-on: ubuntu-latest
@@ -27,8 +34,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          SRC_REPO="yetanother-user/amlogic-s9xxx-armbian"
-          SRC_TAG="Armbian_bullseye_save_2023.07"
+          SRC_REPO=${{ env.SRC_REPO }}
+          SRC_TAG=${{ env.SRC_TAG }}
 
           # 先按 tag 取 release id
           REL_ID=$(curl -sL -H "Authorization: Bearer $GH_TOKEN" \
@@ -48,7 +55,7 @@ jobs:
             n=$(echo "$page_json" | jq 'length')
             [ "$n" -eq 0 ] && break
             part=$(echo "$page_json" \
-              | jq -r '.[] | select(.name | test("amlogic_s905.*_bullseye_6.1.38_server_2023.07.16.*\\.img\\.gz$"; "i")) | .browser_download_url')
+              | jq -r '.[] | select(.name | test("amlogic_s905.*_bullseye_6.1.92.*\\.img\\.gz$"; "i")) | .browser_download_url')
             [ -n "$part" ] && urls+="${part}"$'\n'
             page=$((page+1))
           done
@@ -89,10 +96,10 @@ jobs:
 
           # 确保 release 存在
           #++++++++++++++++++++++++++++++++++++++++
-          gh release view backup_latest_bullseye -R "$REPO" >/dev/null 2>&1 || \
-            gh release create backup_latest_bullseye -R "$REPO" \
+          gh release view ${{ env.UPLOAD_TAG }} -R "$REPO" >/dev/null 2>&1 || \
+            gh release create ${{ env.UPLOAD_TAG }} -R "$REPO" \
               --title "Backup Armbian_bullseye_save_2023.07 (amlogic *.img.gz)" \
-              --notes "自动备份自 yetanother-user/amlogic-s9xxx-armbian 的 Armbian_bullseye_save_2023.07"
+              --notes "自动备份自 ${{ env.SRC_REPO }} 的 ${{ env.SRC_TAG }}"
 
           mkdir -p downloads
           total=0
@@ -116,7 +123,7 @@ jobs:
             
             #++++++++++++++++++++++++++++++++++++++++
             echo "=== [$total] 上传: $(basename "$f") ==="
-            if gh release upload backup_latest_bullseye "$f" -R "$REPO" --clobber; then
+            if gh release upload ${{ env.UPLOAD_TAG }} "$f" -R "$REPO" --clobber; then
               ok=$((ok+1))
             else
               echo "上传失败，保留文件待查: $f" >&2
