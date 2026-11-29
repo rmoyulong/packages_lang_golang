@@ -88,10 +88,11 @@ jobs:
           set -euo pipefail
 
           # 确保 release 存在
-          gh release view backup_mini_bullseye -R "$REPO" >/dev/null 2>&1 || \
-            gh release create backup_old_bullseye -R "$REPO" \
+          #++++++++++++++++++++++++++++++++++++++++
+          gh release view backup_latest_bullseye -R "$REPO" >/dev/null 2>&1 || \
+            gh release create backup_latest_bullseye -R "$REPO" \
               --title "Backup Armbian_bullseye_save_2023.07 (amlogic *.img.gz)" \
-              --notes "自动备份自 SergeyKa2021/amlogic-s9xxx-armbian 的 Armbian_bullseye_save_2024.03"
+              --notes "自动备份自 yetanother-user/amlogic-s9xxx-armbian 的 Armbian_bullseye_save_2023.07"
 
           mkdir -p downloads
           total=0
@@ -112,8 +113,10 @@ jobs:
               rm -f "$f"
               continue
             fi
+            
+            #++++++++++++++++++++++++++++++++++++++++
             echo "=== [$total] 上传: $(basename "$f") ==="
-            if gh release upload backup_old_bullseye "$f" -R "$REPO" --clobber; then
+            if gh release upload backup_latest_bullseye "$f" -R "$REPO" --clobber; then
               ok=$((ok+1))
             else
               echo "上传失败，保留文件待查: $f" >&2
